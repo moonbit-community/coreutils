@@ -26,7 +26,7 @@ fn print_usage() -> Unit {
 
 ///|
 fn parse_number(arg : String) -> Result[Int32, String] {
-  try @string.parse_int(arg, base=10) catch {
+  try @string.parse_int(arg, radix=10) catch {
     _ => Err("Invalid number format")
   } noraise {
     n => if n <= 0 { Err("Number must be non-negative") } else { Ok(n) }
