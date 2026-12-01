@@ -54,7 +54,7 @@ fn parse_special_char(s : String) -> String {
             j = j + 1
           }
           if octal_num.length() > 0 {
-            try @string.parse_int(octal_num, base=8) catch {
+            try @string.parse_int(octal_num, radix=8) catch {
               _ => result = result + "\\0" + octal_num
             } noraise {
               dec_val =>
