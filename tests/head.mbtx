@@ -1,0 +1,29 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+}
+----
+
+///|
+fn main {
+  @async.with_task_group(group => {
+    let tmp_dir = @fs.tmpdir(prefix="coreutils-head-")
+    group.add_defer(() => {
+      @fs.remove(tmp_dir, recursive=true, allow_missing=true)
+    })
+    let tmp_file = "\{tmp_dir}/input.txt"
+    @fs.write_text(tmp_file, "a\nb\nc\n", create_mode=CreateOrTruncate)
+    let res = @process.run(
+      "moon",
+      ["run", "src/head", "--", "-n", "2", tmp_file],
+      stdout=Collect,
+      accepted_exit_code=code => code == 0,
+    )
+    let output = res.stdout_text()
+    guard output.split("\n").any(line => line == "a") else {
+      fail("head output did not contain line 'a': \{output}")
+    }
+  })
+}

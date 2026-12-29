@@ -24,7 +24,7 @@
 
 ## Test coverage gaps
 
-- Add assertions to the `wc` and `rmdir` shell tests.
+- Add assertions to the `wc` and `rmdir` integration tests.
   The current tests mostly check that commands run, so they do not catch
   incorrect counts, argument parsing regressions, or destructive `rmdir -I`
   behavior.

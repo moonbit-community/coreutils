@@ -1,0 +1,26 @@
+----
+import {
+  "moonbitlang/core/async/process",
+}
+----
+
+///|
+async fn check_echo(args : Array[String], expected : String) -> Unit {
+  let res = @process.run(
+    "moon",
+    ["run", "src/echo", "--", ..args],
+    stdout=Collect,
+    accepted_exit_code=code => code == 0,
+  )
+  let output = res.stdout_text()
+  guard output.split("\n").any(line => line == expected) else {
+    let joined = args.join(" ")
+    fail("echo \{joined} output did not contain line '\{expected}': \{output}")
+  }
+}
+
+///|
+fn main {
+  check_echo(["README.md"], "README.md")
+  check_echo(["hello", "world"], "hello world")
+}
