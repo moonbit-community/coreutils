@@ -50,7 +50,7 @@ jobs:
 
       - name: Integrity test
         run: |
-          for i in tests/*.sh; do
+          for i in tests/*.mbtx; do
             echo $i
-            bash $i
+            moon run --target native "$i"
           done

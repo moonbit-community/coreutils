@@ -1,0 +1,26 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+}
+----
+
+///|
+fn main {
+  @async.with_task_group(group => {
+    @fs.remove("rmdir_test_dir", recursive=true, allow_missing=true)
+    group.add_defer(() => {
+      @fs.remove("rmdir_test_dir", recursive=true, allow_missing=true)
+    })
+    @fs.mkdir("rmdir_test_dir/a/b", recursive=true)
+    @fs.write_text("rmdir_test_dir/a/b/c.txt", "", create_mode=CreateOrTruncate)
+    ignore(
+      @process.run(
+        "moon",
+        ["run", "src/rmdir", "--", "-VIp", "rmdir_test_dir/a/b"],
+        accepted_exit_code=code => code == 0,
+      ),
+    )
+  })
+}

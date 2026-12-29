@@ -1,0 +1,46 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/process",
+}
+----
+
+///|
+async fn check_yes(args : Array[String], expected : String) -> Unit {
+  let lines : Array[String] = []
+  @async.with_task_group(group => {
+    let proc = @process.spawn(
+      group,
+      "moon",
+      ["run", "src/yes", ..args],
+      stdout=Collect,
+      stderr=Discard,
+      cancel_handler=@process.hard_cancel(),
+      no_wait=true,
+    )
+    defer proc.stdout.close()
+    for _ in 0..<2 {
+      match proc.stdout.text.read_line() {
+        Some(line) => lines.push(line)
+        None => {
+          let joined = args.join(" ")
+          fail("yes \{joined} ended before producing 2 lines")
+        }
+      }
+    }
+    proc.cancel()
+  })
+  guard lines.iter().any(line => line == expected) else {
+    let joined_args = args.join(" ")
+    let joined_lines = lines.join("\n")
+    fail(
+      "yes \{joined_args} first 2 lines did not contain '\{expected}': \{joined_lines}",
+    )
+  }
+}
+
+///|
+fn main {
+  check_yes(["--", "hello"], "hello")
+  check_yes([], "y")
+}

@@ -1,0 +1,101 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/process",
+}
+----
+
+///|
+fn strip_whitespace(s : String) -> String {
+  let buf = StringBuilder()
+  for c in s {
+    if !c.is_whitespace() {
+      buf.write_char(c)
+    }
+  }
+  buf.to_string()
+}
+
+///|
+async fn detect_utf8_locale() -> String {
+  let res = @process.run("locale", ["-a"], stdout=Collect, accepted_exit_code=code => {
+    code == 0
+  })
+  let output = res.stdout_text()
+  if output
+    .split("\n")
+    .any(line => line.trim().to_owned().to_lower() == "c.utf8") {
+    "C.utf8"
+  } else {
+    "en_US.UTF-8"
+  }
+}
+
+///|
+async fn run_with_stdin(
+  cmd : StringView,
+  args : ArrayView[String],
+  input : String,
+  extra_env~ : Map[String, String],
+) -> String {
+  let (pipe_r, pipe_w) = @process.write_to_process()
+  defer pipe_r.close()
+  let mut stdout = ""
+  @async.with_task_group(group => {
+    group.spawn_bg(() => {
+      defer pipe_w.close()
+      pipe_w.text.write(input)
+    })
+    let res = @process.run(
+      cmd,
+      args,
+      extra_env~,
+      stdin=Shared(pipe_r),
+      stdout=Collect,
+      accepted_exit_code=code => code == 0,
+    )
+    stdout = res.stdout_text()
+  })
+  stdout
+}
+
+///|
+async fn check_counts(input : String, extra_env : Map[String, String]) -> Unit {
+  for flag in ["-l", "-w", "-m", "-c"] {
+    let expected = strip_whitespace(
+      run_with_stdin("/usr/bin/wc", [flag], input, extra_env~),
+    )
+    let actual = strip_whitespace(
+      run_with_stdin("moon", ["run", "src/wc", "--", flag], input, extra_env~),
+    )
+    guard actual == expected else {
+      fail("wc \{flag} mismatch: expected \{expected}, got \{actual}")
+    }
+  }
+}
+
+///|
+fn main {
+  ignore(
+    @process.run(
+      "moon",
+      ["run", "src/wc", "--", "-lcmw", "--max-line-length", "README.md"],
+      accepted_exit_code=code => code == 0,
+    ),
+  )
+  ignore(
+    @process.run("moon", ["run", "src/wc"], stdin=FromFile("README.md"), accepted_exit_code=code => {
+      code == 0
+    }),
+  )
+
+  // Compare stdin counts with the platform wc in a UTF-8 locale. Check flags
+  // separately because implementations print combined -m/-c columns differently.
+  let extra_env : Map[String, String] = { "LC_ALL": detect_utf8_locale() }
+  for
+    input in [
+      "", "hello", "hello\n", "hello world\nlast", "a\tb\n\nc", "é 😀\n尾",
+    ] {
+    check_counts(input, extra_env)
+  }
+}

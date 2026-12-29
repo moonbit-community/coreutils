@@ -1,3 +1,3 @@
-Tests folder contains shell based test for coreutils
+Tests folder contains standalone MoonBit `.mbtx` integration tests for coreutils.
 
-Each .sh file will be run under bash on Github Action
+Each `.mbtx` file is run via `moon run --target native <path>.mbtx` on GitHub Actions.

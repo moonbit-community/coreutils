@@ -1,0 +1,14 @@
+----
+import {
+  "moonbitlang/core/async/process",
+}
+----
+
+///|
+fn main {
+  ignore(
+    @process.run("moon", ["run", "src/true"], accepted_exit_code=code => {
+      code == 0
+    }),
+  )
+}
